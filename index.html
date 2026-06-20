@@ -15,23 +15,23 @@
         .panel { display: none; }
         .panel.active { display: block; }
         
-        /* Главные Категории */
+        /* Головні Категорії */
         .category-container { margin-bottom: 12px; }
         .category-header { font-size: 16px; font-weight: bold; background: #1a1a1a; padding: 14px; border-radius: 6px; cursor: pointer; display: flex; justify-content: space-between; align-items: center; border-left: 4px solid #0088cc; }
         .category-content { display: none; padding: 5px 0 5px 5px; }
         
-        /* Подкатегории / Бренды */
+        /* Підкатегорії / Бренди */
         .brand-container { margin-top: 8px; margin-bottom: 6px; }
         .brand-header { font-size: 14px; font-weight: bold; background: #222; padding: 10px 12px; border-radius: 6px; cursor: pointer; display: flex; justify-content: space-between; align-items: center; color: #ccc; border: 1px solid #333; }
         .brand-content { display: none; padding-top: 6px; }
         
-        /* Карточки товаров */
+        /* Картки товарів */
         .product-card { background: #181818; padding: 12px; border-radius: 8px; margin-bottom: 6px; display: flex; justify-content: space-between; align-items: center; border: 1px solid #282828; }
         .product-info { flex: 1; padding-right: 10px; }
         .product-name { font-size: 14px; font-weight: 500; color: #fff; }
         .product-price { font-size: 12px; color: #aaa; margin-top: 4px; }
         
-        /* Кнопки и счетчики */
+        /* Кнопки та лічильники */
         .controls-wrapper { display: flex; align-items: center; gap: 8px; }
         .counter { display: flex; align-items: center; gap: 12px; background: #252525; padding: 4px; border-radius: 6px; border: 1px solid #383838; }
         .btn-count { background: #0088cc; border: none; color: white; width: 28px; height: 28px; border-radius: 4px; font-size: 18px; font-weight: bold; cursor: pointer; }
@@ -46,7 +46,7 @@
         
         .arrow { font-size: 12px; color: #888; }
         
-        /* ВСПЛЫВАЮЩЕЕ ОКНО (МОДАЛКА ЧЕКА) */
+        /* Модалка чека */
         .modal-overlay { display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.85); z-index: 1000; align-items: center; justify-content: center; padding: 20px; }
         .modal-window { background: #1a1a1a; width: 100%; max-width: 400px; border-radius: 12px; border: 1px solid #333; padding: 20px; display: flex; flex-direction: column; }
         .modal-title { font-size: 16px; font-weight: bold; margin-bottom: 12px; color: #0088cc; text-align: center; }
@@ -55,7 +55,7 @@
         .btn-copy { background: #ffc107; color: #000; border: none; padding: 12px; border-radius: 8px; font-size: 14px; font-weight: bold; cursor: pointer; }
         .btn-close-modal { background: #444; color: #fff; border: none; padding: 10px; border-radius: 8px; font-size: 13px; cursor: pointer; }
 
-        /* Админка */
+        /* Адмінка */
         .admin-box { background: #1a1a1a; padding: 12px; border-radius: 8px; border: 1px solid #333; margin-bottom: 15px; }
         h3 { font-size: 14px; color: #aaa; margin-bottom: 8px; }
         label { display: block; font-size: 11px; color: #888; margin-top: 6px; }
@@ -83,7 +83,7 @@
         </div>
     </div>
 
-    <!-- ОКНО С ГОТОВЫМ ЧЕКОМ -->
+    <!-- МОДАЛКА ЧЕКА -->
     <div id="receipt-modal" class="modal-overlay">
         <div class="modal-window">
             <div class="modal-title">📄 Сформований чек</div>
@@ -150,7 +150,7 @@
         let database = JSON.parse(localStorage.getItem('california_db')) || defaultDatabase;
         let cart = {};
         let isEditMode = false;
-        let currentGeneratedText = ""; // Буфер для хранения сгенерированного текста
+        let currentGeneratedText = "";
 
         function saveDb() {
             localStorage.setItem('california_db', JSON.stringify(database));
@@ -304,7 +304,7 @@
             }
         }
 
-        // --- ЛОГИКА ОКНА ЧЕКА ---
+        // --- ЛОГІКА ПРАВИЛ ЧЕКА (ВИПРАВЛЕНО) ---
         function generateReceiptModal() {
             let message = "Ваше замовлення:\n";
             let totalSum = 0;
@@ -315,14 +315,17 @@
                     if(cart[p.id] > 0) {
                         hasItems = true;
                         let itemText = "";
+                        const lowerCat = cat.toLowerCase();
                         
-                        if (cat.toLowerCase().includes("pod-систем")) {
+                        if (lowerCat.includes("ароматиз")) {
+                            itemText = `Ароматизатор ${p.brand} ${p.name} — ${p.opt}`;
+                        } else if (lowerCat.includes("pod-систем")) {
                             itemText = `ПОД-система ${p.brand} ${p.name} (${p.opt})`;
-                        } else if (cat.toLowerCase().includes("рідин") || cat.toLowerCase().includes("ароматиз")) {
+                        } else if (lowerCat.includes("рідин")) {
                             itemText = `Рідина ${p.brand} ${p.name} — ${p.opt}`;
-                        } else if (cat.toLowerCase().includes("картридж")) {
+                        } else if (lowerCat.includes("картридж")) {
                             itemText = `Картридж ${p.brand} ${p.name}${p.opt === "1 шт" ? "" : ` (${p.opt})`}`;
-                        } else if (cat.toLowerCase().includes("однораз")) {
+                        } else if (lowerCat.includes("однораз")) {
                             itemText = `Одноразка ${p.brand} ${p.name} — ${p.opt}`;
                         } else {
                             itemText = `${cat} ${p.brand} ${p.name} ${p.opt}`;
@@ -338,14 +341,13 @@
 
             if(!hasItems) { alert("Оберіть хоча б один товар!"); return; }
 
-            // Записываем текст и открываем модалку
             currentGeneratedText = message;
             document.getElementById('receipt-text-box').innerText = message;
             
-            // Сбрасываем вид кнопки копирования на исходный
             const copyBtn = document.getElementById('copy-receipt-btn');
             copyBtn.innerText = "📋 Скопіювати чек";
             copyBtn.style.background = "#ffc107";
+            copyBtn.style.color = "#000";
 
             document.getElementById('receipt-modal').style.display = "flex";
         }
@@ -357,7 +359,7 @@
                 copyBtn.style.background = "#28a745";
                 copyBtn.style.color = "#fff";
             }).catch(() => {
-                alert("Не вдалося автоматично скопіювати. Спробуйте виділити текст руками.");
+                alert("Не вдалося скопіювати текст.");
             });
         }
 
@@ -365,7 +367,6 @@
             document.getElementById('receipt-modal').style.display = "none";
         }
 
-        // --- АДМІНКА ---
         function updateSelects() {
             const addSel = document.getElementById('admin-cat-select');
             const delSel = document.getElementById('admin-del-cat-select');
