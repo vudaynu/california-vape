@@ -15,44 +15,46 @@
         .panel { display: none; }
         .panel.active { display: block; }
         
-        /* Сворачиваемые Категории */
+        /* Головні Категорії */
         .category-container { margin-bottom: 12px; }
-        .category-header { font-size: 16px; font-weight: bold; background: #1a1a1a; padding: 12px; border-radius: 6px; cursor: pointer; display: flex; justify-content: space-between; align-items: center; border-left: 4px solid #0088cc; }
-        .category-content { display: none; padding: 5px 0 5px 10px; }
+        .category-header { font-size: 16px; font-weight: bold; background: #1a1a1a; padding: 14px; border-radius: 6px; cursor: pointer; display: flex; justify-content: space-between; align-items: center; border-left: 4px solid #0088cc; }
+        .category-content { display: none; padding: 5px 0 5px 5px; }
         
-        /* Сворачиваемые Подкатегории (Бренды) */
-        .brand-container { margin-top: 8px; margin-bottom: 4px; }
-        .brand-header { font-size: 14px; font-weight: bold; background: #222; padding: 8px 12px; border-radius: 6px; cursor: pointer; display: flex; justify-content: space-between; align-items: center; color: #ccc; border: 1px solid #333; }
+        /* Підкатегорії / Бренди */
+        .brand-container { margin-top: 8px; margin-bottom: 6px; }
+        .brand-header { font-size: 14px; font-weight: bold; background: #222; padding: 10px 12px; border-radius: 6px; cursor: pointer; display: flex; justify-content: space-between; align-items: center; color: #ccc; border: 1px solid #333; }
         .brand-content { display: none; padding-top: 6px; }
         
-        /* Карточки товаров */
+        /* Картки товарів */
         .product-card { background: #181818; padding: 12px; border-radius: 8px; margin-bottom: 6px; display: flex; justify-content: space-between; align-items: center; border: 1px solid #282828; }
         .product-info { flex: 1; padding-right: 10px; }
         .product-name { font-size: 14px; font-weight: 500; color: #fff; }
         .product-price { font-size: 12px; color: #aaa; margin-top: 4px; }
         
-        /* Кнопки и счетчики */
+        /* Кнопки, лічильники та видалення */
+        .controls-wrapper { display: flex; align-items: center; gap: 8px; }
         .counter { display: flex; align-items: center; gap: 12px; background: #252525; padding: 4px; border-radius: 6px; border: 1px solid #383838; }
         .btn-count { background: #0088cc; border: none; color: white; width: 28px; height: 28px; border-radius: 4px; font-size: 18px; font-weight: bold; cursor: pointer; }
         .count-value { font-size: 14px; font-weight: bold; min-width: 15px; text-align: center; }
+        
+        .btn-inline-del { background: #dc3545; border: none; color: white; width: 28px; height: 28px; border-radius: 6px; font-size: 14px; font-weight: bold; cursor: pointer; display: none; align-items: center; justify-content: center; }
+        .btn-inline-del:active { opacity: 0.7; }
         
         /* Футер */
         .footer-bar { position: fixed; bottom: 0; left: 0; right: 0; background: #1a1a1a; padding: 12px; border-top: 1px solid #333; display: flex; justify-content: space-between; align-items: center; z-index: 100; }
         .total-price { font-size: 15px; font-weight: bold; }
         .btn-send { background: #28a745; color: white; border: none; padding: 12px 24px; border-radius: 8px; font-size: 15px; font-weight: bold; cursor: pointer; }
         
-        /* Стрелочки состояния */
-        .arrow { font-size: 12px; color: #888; transition: transform 0.2s; }
+        .arrow { font-size: 12px; color: #888; }
         
-        /* Админка */
+        /* Адмінка */
         .admin-box { background: #1a1a1a; padding: 12px; border-radius: 8px; border: 1px solid #333; margin-bottom: 15px; }
         h3 { font-size: 14px; color: #aaa; margin-bottom: 8px; }
         label { display: block; font-size: 11px; color: #888; margin-top: 6px; }
         input, select, .btn-adm { width: 100%; padding: 10px; background: #222; color: #fff; border: 1px solid #444; border-radius: 6px; font-size: 14px; margin-top: 4px; }
         .btn-adm { background: #0088cc; border: none; font-weight: bold; margin-top: 10px; cursor: pointer; }
-        .db-item { display: flex; justify-content: space-between; align-items: center; background: #222; padding: 8px; border-radius: 6px; margin-bottom: 5px; font-size: 13px; }
-        .btn-del { background: #dc3545; border: none; color: white; padding: 4px 8px; border-radius: 4px; font-size: 11px; cursor: pointer; }
         textarea { width: 100%; background: #222; color: #fff; border: 1px solid #444; border-radius: 6px; padding: 8px; font-size: 12px; margin-top: 5px; resize: none; }
+        .mode-status { font-size: 12px; color: #ffc107; font-weight: bold; text-align: center; margin-bottom: 10px; display: none; background: rgba(255,193,7,0.1); padding: 6px; border-radius: 6px; }
     </style>
 </head>
 <body>
@@ -62,7 +64,8 @@
         <button class="adm-toggle-btn" onclick="toggleAdmin()" id="adm-btn">⚙️ Управління</button>
     </div>
 
-    <!-- КАТАЛОГ -->
+    <div id="edit-mode-status" class="mode-status">⚠️ Режим редагування активний! Ви можете видаляти товари прямо в каталозі.</div>
+
     <div id="catalog-panel" class="panel active">
         <div id="catalog"></div>
         <div class="footer-bar">
@@ -71,7 +74,6 @@
         </div>
     </div>
 
-    <!-- АДМИНКА -->
     <div id="admin-panel" class="panel">
         <h2>Налаштування прайсу</h2>
         
@@ -104,9 +106,7 @@
             <button class="btn-adm" onclick="importFromText()" style="background:#17a2b8;">Завантажити код бази</button>
         </div>
 
-        <h3>Список усіх товарів:</h3>
-        <div id="admin-db-list" style="margin-top:8px; margin-bottom: 20px;"></div>
-        <button class="btn-adm" onclick="resetStorage()" style="background:#555; font-size:12px; padding:6px;">Скинути базу до початкової</button>
+        <button class="btn-adm" onclick="resetStorage()" style="background:#555; font-size:12px; padding:6px; margin-bottom: 20px;">Скинути базу до початкової</button>
     </div>
 
     <script>
@@ -127,11 +127,11 @@
 
         let database = JSON.parse(localStorage.getItem('california_db')) || defaultDatabase;
         let cart = {};
+        let isEditMode = false; // Состояние режима удаления
 
         function saveDb() {
             localStorage.setItem('california_db', JSON.stringify(database));
             renderCatalog();
-            renderAdminDb();
             updateSelects();
         }
 
@@ -140,21 +140,36 @@
             const admPanel = document.getElementById('admin-panel');
             const btn = document.getElementById('adm-btn');
             const title = document.getElementById('header-title');
+            const status = document.getElementById('edit-mode-status');
 
             if(admPanel.style.display === 'block') {
+                // Возвращаемся в каталог и включаем режим удаления
                 admPanel.style.display = 'none';
                 catPanel.style.display = 'block';
+                btn.innerText = "⚙️ Вихід";
+                btn.style.background = "#dc3545";
+                btn.style.color = "#fff";
+                title.innerText = "Редагування 🛠️";
+                isEditMode = true;
+                status.style.display = "block";
+            } else if (isEditMode) {
+                // Полный выход в обычный режим просмотра
+                isEditMode = false;
+                status.style.display = "none";
                 btn.innerText = "⚙️ Управління";
+                btn.style.background = "#222";
+                btn.style.color = "#aaa";
                 title.innerText = "California Vape Shop 💨";
             } else {
+                // Переход в админку для добавления
                 catPanel.style.display = 'none';
                 admPanel.style.display = 'block';
-                btn.innerText = "🛒 Каталог";
+                btn.innerText = "🛒 До видалення";
                 title.innerText = "Адмінка ⚙️";
             }
+            renderCatalog();
         }
 
-        // Переключалка видимости (аккордеон)
         function toggleVisibility(id) {
             const content = document.getElementById(id);
             const arrow = document.getElementById('arrow-' + id);
@@ -167,14 +182,14 @@
             }
         }
 
-        // --- ГЕНЕРАЦИЯ ИНТЕРАКТИВНОГО КАТАЛОГА ---
+        // --- ГЕНЕРАЦИЯ КАТАЛОГА С ИНЛАЙН УДАЛЕНИЕМ ---
         function renderCatalog() {
             const catalogDiv = document.getElementById('catalog');
             catalogDiv.innerHTML = '';
             
             let catIndex = 0;
             for(let cat in database) {
-                if(database[cat].length === 0) continue;
+                if(database[cat].length === 0 && !isEditMode) continue;
                 catIndex++;
                 
                 const catId = `cat-content-${catIndex}`;
@@ -186,12 +201,11 @@
                         <span>${cat}</span>
                         <span class="arrow" id="arrow-${catId}">►</span>
                     </div>
-                    <div class="category-content" id="${catId}"></div>
+                    <div class="category-content" id="${catId}" style="display: none;"></div>
                 `;
                 
                 const catContentDiv = catContainer.querySelector('.category-content');
                 
-                // Группируем товары внутри категории по Брендам (Подкатегориям)
                 const brandsGrouped = {};
                 database[cat].forEach(p => {
                     if(!brandsGrouped[p.brand]) brandsGrouped[p.brand] = [];
@@ -210,7 +224,7 @@
                             <span>${brand}</span>
                             <span class="arrow" id="arrow-${brandId}">►</span>
                         </div>
-                        <div class="brand-content" id="${brandId}"></div>
+                        <div class="brand-content" id="${brandId}" style="display: none;"></div>
                     `;
                     
                     const brandContentDiv = brandContainer.querySelector('.brand-content');
@@ -224,10 +238,13 @@
                                 <div class="product-name">${p.name} (${p.opt})</div>
                                 <div class="product-price">${p.price} грн</div>
                             </div>
-                            <div class="counter">
-                                <button class="btn-count" onclick="changeQty(${p.id}, -1)">-</button>
-                                <span class="count-value" id="qty-${p.id}">${cart[p.id]}</span>
-                                <button class="btn-count" onclick="changeQty(${p.id}, 1)">+</button>
+                            <div class="controls-wrapper">
+                                <div class="counter" id="counter-box-${p.id}" style="${isEditMode ? 'display:none;' : 'display:flex;'}">
+                                    <button class="btn-count" onclick="changeQty(${p.id}, -1)">-</button>
+                                    <span class="count-value" id="qty-${p.id}">${cart[p.id]}</span>
+                                    <button class="btn-count" onclick="changeQty(${p.id}, 1)">+</button>
+                                </div>
+                                <button class="btn-inline-del" id="del-btn-${p.id}" style="${isEditMode ? 'display:flex;' : 'display:none;'}" onclick="deleteProductInline('${cat}', ${p.id})">✕</button>
                             </div>
                         `;
                         brandContentDiv.appendChild(card);
@@ -238,6 +255,7 @@
                 
                 catalogDiv.appendChild(catContainer);
             }
+            if(catalogDiv.children.length === 0) catalogDiv.innerHTML = '<div style="text-align:center;color:#666;font-style:italic;margin-top:30px;">Прайс порожній.</div>';
         }
 
         function changeQty(id, delta) {
@@ -256,6 +274,16 @@
                 });
             }
             document.getElementById('total-sum').innerText = total;
+        }
+
+        // Удаление прямо из каталога
+        function deleteProductInline(cat, id) {
+            const prod = database[cat].find(p => p.id === id);
+            if(confirm(`Видалити товар "${prod.brand} ${prod.name} (${prod.opt})"?`)) {
+                database[cat] = database[cat].filter(p => p.id !== id);
+                if(cart[id]) delete cart[id];
+                saveDb();
+            }
         }
 
         function sendOrder() {
@@ -295,7 +323,7 @@
             tg.close();
         }
 
-        // --- УПРАВЛЕНИЕ АДМИНКОЙ ---
+        // --- АДМІНКА ---
         function updateSelects() {
             const addSel = document.getElementById('admin-cat-select');
             const delSel = document.getElementById('admin-del-cat-select');
@@ -342,29 +370,6 @@
             document.getElementById('new-opt').value = '';
             document.getElementById('new-price').value = '';
             saveDb();
-        }
-
-        function deleteProduct(cat, id) {
-            database[cat] = database[cat].filter(p => p.id !== id);
-            if(cart[id]) delete cart[id];
-            saveDb();
-        }
-
-        function renderAdminDb() {
-            const list = document.getElementById('admin-db-list');
-            if(!list) return;
-            list.innerHTML = '';
-            for(let cat in database) {
-                database[cat].forEach(p => {
-                    const div = document.createElement('div');
-                    div.className = 'db-item';
-                    div.innerHTML = `
-                        <span><b>[${cat}]</b> ${p.brand} ${p.name} (${p.opt}) — ${p.price}грн</span>
-                        <button class="btn-del" onclick="deleteProduct('${cat}', ${p.id})">Видалити</button>
-                    `;
-                    list.appendChild(div);
-                });
-            }
         }
 
         function exportToText() {
