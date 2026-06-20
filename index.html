@@ -1,0 +1,337 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>California Vape Shop</title>
+    <script src="https://telegram.org/js/telegram-web-app.js"></script>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
+        body { font-family: -apple-system, BlinkMacSystemFont, sans-serif; background: #121212; color: #fff; padding: 15px; padding-bottom: 90px; }
+        
+        .header { font-size: 20px; font-weight: bold; color: #0088cc; text-align: center; margin: 10px 0 15px; display: flex; justify-content: space-between; align-items: center; }
+        .adm-toggle-btn { background: #222; border: 1px solid #444; color: #aaa; font-size: 12px; padding: 6px 10px; border-radius: 6px; cursor: pointer; }
+        
+        .panel { display: none; }
+        .panel.active { display: block; }
+        
+        /* Каталог */
+        .category-section { margin-bottom: 20px; }
+        .category-title { font-size: 16px; font-weight: bold; background: #1a1a1a; padding: 8px 12px; border-radius: 6px; margin-bottom: 8px; border-left: 4px solid #0088cc; }
+        .product-card { background: #1a1a1a; padding: 12px; border-radius: 8px; margin-bottom: 8px; display: flex; justify-content: space-between; align-items: center; border: 1px solid #222; }
+        .product-info { flex: 1; padding-right: 10px; }
+        .product-name { font-size: 14px; font-weight: 500; }
+        .product-price { font-size: 12px; color: #aaa; margin-top: 4px; }
+        
+        /* Счетчики */
+        .counter { display: flex; align-items: center; gap: 12px; background: #222; padding: 4px; border-radius: 6px; border: 1px solid #333; }
+        .btn-count { background: #0088cc; border: none; color: white; width: 28px; height: 28px; border-radius: 4px; font-size: 18px; font-weight: bold; cursor: pointer; }
+        .count-value { font-size: 14px; font-weight: bold; min-width: 15px; text-align: center; }
+        
+        /* Футер */
+        .footer-bar { position: fixed; bottom: 0; left: 0; right: 0; background: #1a1a1a; padding: 12px; border-top: 1px solid #333; display: flex; justify-content: space-between; align-items: center; z-index: 100; }
+        .total-price { font-size: 15px; font-weight: bold; }
+        .btn-send { background: #28a745; color: white; border: none; padding: 12px 24px; border-radius: 8px; font-size: 15px; font-weight: bold; cursor: pointer; }
+        
+        /* Админка */
+        .admin-box { background: #1a1a1a; padding: 12px; border-radius: 8px; border: 1px solid #333; margin-bottom: 15px; }
+        h3 { font-size: 14px; color: #aaa; margin-bottom: 8px; }
+        label { display: block; font-size: 11px; color: #888; margin-top: 6px; }
+        input, select, .btn-adm { width: 100%; padding: 10px; background: #222; color: #fff; border: 1px solid #444; border-radius: 6px; font-size: 14px; margin-top: 4px; }
+        .btn-adm { background: #0088cc; border: none; font-weight: bold; margin-top: 10px; cursor: pointer; }
+        .db-item { display: flex; justify-content: space-between; align-items: center; background: #222; padding: 8px; border-radius: 6px; margin-bottom: 5px; font-size: 13px; }
+        .btn-del { background: #dc3545; border: none; color: white; padding: 4px 8px; border-radius: 4px; font-size: 11px; cursor: pointer; }
+        textarea { width: 100%; background: #222; color: #fff; border: 1px solid #444; border-radius: 6px; padding: 8px; font-size: 12px; margin-top: 5px; resize: none; }
+    </style>
+</head>
+<body>
+
+    <div class="header">
+        <span id="header-title">California Vape Shop 💨</span>
+        <button class="adm-toggle-btn" onclick="toggleAdmin()" id="adm-btn">⚙️ Управління</button>
+    </div>
+
+    <div id="catalog-panel" class="panel active">
+        <div id="catalog"></div>
+        <div class="footer-bar">
+            <div class="total-price">Разом: <span id="total-sum">0</span> грн</div>
+            <button class="btn-send" onclick="sendOrder()">Сформувати чек</button>
+        </div>
+    </div>
+
+    <div id="admin-panel" class="panel">
+        <h2>Налаштування прайсу</h2>
+        
+        <div class="admin-box">
+            <h3>1. Керування категоріями</h3>
+            <input type="text" id="new-cat-name" placeholder="Назва категорії (напр: Одноразки)">
+            <button class="btn-adm" onclick="addCategory()" style="background:#28a745;">Створити категорію</button>
+            
+            <label>Видалити категорію:</label>
+            <select id="admin-del-cat-select"></select>
+            <button class="btn-adm" onclick="deleteCategory()" style="background:#dc3545; margin-top:6px;">Видалити категорію з концями</button>
+        </div>
+
+        <div class="admin-box">
+            <h3>2. Додати товар в прайс</h3>
+            <label>Оберіть категорію:</label>
+            <select id="admin-cat-select"></select>
+            <input type="text" id="new-brand" placeholder="Виробник (напр: Vaporesso)">
+            <input type="text" id="new-model" placeholder="Модель / Лінійка (напр: XROS 4)">
+            <input type="text" id="new-opt" placeholder="Смак / Колір (напр: Mint)">
+            <input type="number" id="new-price" placeholder="Ціна (грн)">
+            <button class="btn-adm" onclick="addProduct()" style="background:#28a745;">Додати товар</button>
+        </div>
+
+        <div class="admin-box">
+            <h3>3. Синхронізація з колегою</h3>
+            <button class="btn-adm" onclick="exportToText()" style="background:#ffc107; color:#000; margin-top:0;">1. Скопіювати код бази для ТГ</button>
+            <label style="margin-top:10px;">2. Оновити базу кодом від колеги:</label>
+            <textarea id="import-text-area" rows="2" placeholder="Вставте код сюди..."></textarea>
+            <button class="btn-adm" onclick="importFromText()" style="background:#17a2b8;">Завантажити код бази</button>
+        </div>
+
+        <h3>Список товарів у пам'яті:</h3>
+        <div id="admin-db-list" style="margin-top:8px; margin-bottom: 20px;"></div>
+        <button class="btn-adm" onclick="resetStorage()" style="background:#555; font-size:12px; padding:6px;">Повний скид бази до початкової</button>
+    </div>
+
+    <script>
+        const tg = window.Telegram.WebApp;
+        tg.expand();
+
+        const defaultDatabase = {
+            "POD-системи": [
+                { id: 1, type: "ПОД-система", brand: "Vaporesso", name: "XROS 4", opt: "Black", price: 1100 }
+            ],
+            "Рідини": [
+                { id: 2, type: "Рідина", brand: "Chaser", name: "30ml 50mg", opt: "Полуниця", price: 290 }
+            ],
+            "Картриджі": [
+                { id: 3, type: "Картридж", brand: "Vaporesso", name: "XROS (0.6 Ohm)", opt: "1 шт", price: 160 }
+            ]
+        };
+
+        let database = JSON.parse(localStorage.getItem('california_db')) || defaultDatabase;
+        let cart = {};
+
+        function saveDb() {
+            localStorage.setItem('california_db', JSON.stringify(database));
+            renderCatalog();
+            renderAdminDb();
+            updateSelects();
+        }
+
+        function toggleAdmin() {
+            const catPanel = document.getElementById('catalog-panel');
+            const admPanel = document.getElementById('admin-panel');
+            const btn = document.getElementById('adm-btn');
+            const title = document.getElementById('header-title');
+
+            if(admPanel.style.display === 'block') {
+                admPanel.style.display = 'none';
+                catPanel.style.display = 'block';
+                btn.innerText = "⚙️ Управління";
+                title.innerText = "California Vape Shop 💨";
+            } else {
+                catPanel.style.display = 'none';
+                admPanel.style.display = 'block';
+                btn.innerText = "🛒 Каталог";
+                title.innerText = "Адмінка ⚙️";
+            }
+        }
+
+        // --- КАТАЛОГ ---
+        function renderCatalog() {
+            const catalogDiv = document.getElementById('catalog');
+            catalogDiv.innerHTML = '';
+            
+            let hasItems = false;
+            for(let cat in database) {
+                if(database[cat].length === 0) continue;
+                hasItems = true;
+                
+                const section = document.createElement('div');
+                section.className = 'category-section';
+                section.innerHTML = `<div class="category-title">${cat}</div>`;
+                
+                database[cat].forEach(p => {
+                    if(!cart[p.id]) cart[p.id] = 0;
+                    const card = document.createElement('div');
+                    card.className = 'product-card';
+                    card.innerHTML = `
+                        <div class="product-info">
+                            <div class="product-name"><b>${p.brand}</b> ${p.name} (${p.opt})</div>
+                            <div class="product-price">${p.price} грн</div>
+                        </div>
+                        <div class="counter">
+                            <button class="btn-count" onclick="changeQty(${p.id}, -1)">-</button>
+                            <span class="count-value" id="qty-${p.id}">${cart[p.id]}</span>
+                            <button class="btn-count" onclick="changeQty(${p.id}, 1)">+</button>
+                        </div>
+                    `;
+                    section.appendChild(card);
+                });
+                catalogDiv.appendChild(section);
+            }
+            if(!hasItems) catalogDiv.innerHTML = '<div style="text-align:center;color:#666;font-style:italic;margin-top:30px;">Праис порожній. Зайдіть в Управління.</div>';
+        }
+
+        function changeQty(id, delta) {
+            if(!cart[id]) cart[id] = 0;
+            cart[id] += delta;
+            if(cart[id] < 0) cart[id] = 0;
+            document.getElementById(`qty-${id}`).innerText = cart[id];
+            updateTotal();
+        }
+
+        function updateTotal() {
+            let total = 0;
+            for(let cat in database) {
+                database[cat].forEach(p => {
+                    if(cart[p.id]) total += p.price * cart[p.id];
+                });
+            }
+            document.getElementById('total-sum').innerText = total;
+        }
+
+        function sendOrder() {
+            let message = "Ваше замовлення:\n";
+            let totalSum = 0;
+            let hasItems = false;
+
+            for(let cat in database) {
+                database[cat].forEach(p => {
+                    if(cart[p.id] > 0) {
+                        hasItems = true;
+                        let itemText = "";
+                        
+                        if (cat.toLowerCase().includes("pod-систем")) {
+                            itemText = `ПОД-система ${p.brand} ${p.name} (${p.opt})`;
+                        } else if (cat.toLowerCase().includes("рідин") || cat.toLowerCase().includes("ароматиз")) {
+                            itemText = `Рідина ${p.brand} ${p.name} — ${p.opt}`;
+                        } else if (cat.toLowerCase().includes("картридж")) {
+                            itemText = `Картридж ${p.brand} ${p.name}${p.opt === "1 шт" ? "" : ` (${p.opt})`}`;
+                        } else if (cat.toLowerCase().includes("однораз")) {
+                            itemText = `Одноразка ${p.brand} ${p.name} — ${p.opt}`;
+                        } else {
+                            itemText = `${cat} ${p.brand} ${p.name} ${p.opt}`;
+                        }
+
+                        message += `${itemText} - ${cart[p.id]} шт.\n`;
+                        totalSum += p.price * cart[p.id];
+                    }
+                });
+            }
+
+            message += `\nДо сплати: ${totalSum} грн`;
+
+            if(!hasItems) { alert("Оберіть хоча б один товар!"); return; }
+
+            tg.sendData(message);
+            tg.close();
+        }
+
+        // --- ЛОГИКА АДМИНКИ ---
+        function updateSelects() {
+            const addSel = document.getElementById('admin-cat-select');
+            const delSel = document.getElementById('admin-del-cat-select');
+            addSel.innerHTML = '';
+            delSel.innerHTML = '<option value="">-- Оберіть для видалення --</option>';
+            
+            for(let cat in database) {
+                addSel.innerHTML += `<option value="${cat}">${cat}</option>`;
+                delSel.innerHTML += `<option value="${cat}">${cat}</option>`;
+            }
+        }
+
+        function addCategory() {
+            const name = document.getElementById('new-cat-name').value.trim();
+            if(!name) return alert('Введіть назву');
+            if(database[name]) return alert('Вже існує');
+            database[name] = [];
+            document.getElementById('new-cat-name').value = '';
+            saveDb();
+        }
+
+        function deleteCategory() {
+            const cat = document.getElementById('admin-del-cat-select').value;
+            if(!cat) return alert('Оберіть категорію');
+            if(confirm(`Видалити категорію "${cat}" та всі товари в ній?`)) {
+                delete database[cat];
+                saveDb();
+            }
+        }
+
+        function addProduct() {
+            const cat = document.getElementById('admin-cat-select').value;
+            const brand = document.getElementById('new-brand').value.trim();
+            const model = document.getElementById('new-model').value.trim();
+            const opt = document.getElementById('new-opt').value.trim();
+            const price = parseFloat(document.getElementById('new-price').value);
+
+            if(!cat || !brand || !model || !opt || isNaN(price)) return alert('Заповніть всі поля!');
+
+            const newId = Date.now() + Math.floor(Math.random() * 1000);
+            database[cat].push({ id: newId, type: cat, brand, name: model, opt, price });
+            
+            document.getElementById('new-opt').value = '';
+            document.getElementById('new-price').value = '';
+            saveDb();
+        }
+
+        function deleteProduct(cat, id) {
+            database[cat] = database[cat].filter(p => p.id !== id);
+            if(cart[id]) delete cart[id];
+            saveDb();
+        }
+
+        function renderAdminDb() {
+            const list = document.getElementById('admin-db-list');
+            list.innerHTML = '';
+            for(let cat in database) {
+                database[cat].forEach(p => {
+                    const div = document.createElement('div');
+                    div.className = 'db-item';
+                    div.innerHTML = `
+                        <span><b>[${cat}]</b> ${p.brand} ${p.name} (${p.opt}) — ${p.price}грн</span>
+                        <button class="btn-del" onclick="deleteProduct('${cat}', ${p.id})">Видалити</button>
+                    `;
+                    list.appendChild(div);
+                });
+            }
+        }
+
+        function exportToText() {
+            const base64Str = btoa(unescape(encodeURIComponent(JSON.stringify(database))));
+            navigator.clipboard.writeText(base64Str);
+            alert("Код прайсу скопійовано! Надішли його колезі.");
+        }
+
+        function importFromText() {
+            const code = document.getElementById('import-text-area').value.trim();
+            if(!code) return alert("Вставте код!");
+            try {
+                const decodedStr = decodeURIComponent(escape(atob(code)));
+                database = JSON.parse(decodedStr);
+                cart = {};
+                saveDb();
+                alert('Прайс успішно синхронізовано з колегою!');
+                document.getElementById('import-text-area').value = '';
+            } catch(e) { alert("Помилка коду бази."); }
+        }
+
+        function resetStorage() {
+            if(confirm('Скинути все до початкового стану?')) {
+                localStorage.removeItem('california_db');
+                database = defaultDatabase;
+                cart = {};
+                saveDb();
+            }
+        }
+
+        // Старт
+        saveDb();
+    </script>
+</body>
+</html>
